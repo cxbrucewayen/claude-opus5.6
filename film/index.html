@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;background:none;border:0;min-height:44px;paddi
 #big i{width:clamp(76px,11vw,132px);aspect-ratio:1;background:var(--verm);transform:rotate(45deg);border-radius:9%;display:grid;place-items:center;transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
 #big:hover i{transform:rotate(45deg) scale(1.1)}
 #big svg{width:38%;transform:rotate(-45deg) translateX(8%);fill:var(--pink)}
-.playing #big i{opacity:0}
+.used #big i{opacity:0}
 .track{display:grid;grid-template-columns:22px 1fr 22px;gap:10px;align-items:center;margin:22px auto 0}
 .key{width:16px;aspect-ratio:1;margin:auto;background:var(--verm);transform:rotate(45deg);border-radius:2px}
 .bar{position:relative;height:54px;background:url(barcode.png) 0/100% 100%}
@@ -54,13 +54,13 @@ p{max-width:44em;margin:0 32px 28px}
 const $=i=>document.getElementById(i),v=$('v'),F=60,N=900;
 const names=['关键帧','缓动','冲击','轻重','光','快','九百帧','签名'];
 $('ch').innerHTML=names.map((n,i)=>`<button data-i="${i}">${n}</button>`).join('');
-const go=f=>{f=Math.max(0,Math.min(N-1,f));v.currentTime=(f+.5)/F;show(f)};
+const go=f=>{$('screen').classList.add('used');f=Math.max(0,Math.min(N-1,f));v.currentTime=(f+.5)/F;show(f)};
 const show=f=>{$('head').style.left=f/(N-1)*100+'%';$('seek').value=f;$('fr').textContent=`第 ${f+1} 帧，共 900 帧`;const c=Math.floor(f/N*8);for(const b of $('ch').children)b.setAttribute('aria-current',+b.dataset.i===c)};
 const now=()=>Math.min(N-1,Math.floor(v.currentTime*F+.01));
 const toggle=()=>v.paused?v.play().catch(()=>{}):v.pause();
 const tick=()=>{show(now());if(!v.paused)requestAnimationFrame(tick)};
-v.addEventListener('play',()=>{$('screen').classList.add('playing');$('play').textContent='暂停';tick()});
-v.addEventListener('pause',()=>{$('screen').classList.remove('playing');$('play').textContent='播放'});
+v.addEventListener('play',()=>{$('screen').classList.add('used');$('play').textContent='暂停';tick()});
+v.addEventListener('pause',()=>{$('play').textContent='播放'});
 $('big').onclick=$('play').onclick=toggle;
 $('prev').onclick=()=>{v.pause();go(now()-1)};$('next').onclick=()=>{v.pause();go(now()+1)};
 $('mute').onclick=()=>{v.muted=!v.muted;$('mute').textContent=v.muted?'打开声音':'静音'};

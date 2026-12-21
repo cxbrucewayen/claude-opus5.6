@@ -103,7 +103,7 @@ static void sceneD(Slice&s,double b){ SceneU&S=s.S; S.mode=2; S.maxe=14; S.maxd=
   put(S.b1,nrm(V3(-.5,.8,.35)));put(S.b1c,V3(2.6,2.6,3.)*rim);S.b1s=.93;S.b1w=.02; put(S.b2,nrm(V3(.9,.25,.45)));put(S.b2c,mix(BLUSH,ICE,.3)*(2.2*rim));S.b2s=.955;S.b2w=.012;
   double fl=b<16.02?0:(b<16.12?1.2:(b<16.2?.25:(b<16.3?1.3:.9+.5*exp(-(b-16.3)*2)))); fl*=1+.18*exp(-fmod(b,1.)*5);
   if(fl*off>.004){ Glyph&g=s.glyph("guang",V3(0,.95,-5.6),scl(3.15,3.15,3.15),mix(ICE,BLUSH,.12),.05,.012); g.emi=1.32*fl*off+.0001; if(g.emi==1)g.emi=1.001; }
-  static const V3 bc[]={VERM,MARI,COBALT,MAG,VIO,VERM}; for(int i=0;i<6;i++){ double q=spring((b-16.9-i*.09)*SPB,1.7,.5)*off; if(q<.01)continue; double sd=i<3?-1:1; int j=i%3; double X=sd*(4.1+j*1.15), w=.16; s.solid(V3(X,.9,-6.2-.5*j),scl(w,3.6*q,.05),bc[i],.3).emi=1.7*(1+.25*exp(-fmod(b,1.)*4)); }
+  static const V3 bc[]={VERM,MARI,COBALT,MAG,VIO,VERM}; for(int i=0;i<6;i++){ double q=spring((b-16.9-i*.09)*SPB,1.7,.5)*off; if(q<.01)continue; double sd=i<3?-1:1; int j=i%3; double X=sd*(4.1+j*1.15), w=.16; s.solid(V3(X,.9,-6.2-.5*j),scl(w,3.6*q,.05),bc[i],0).emi=1.7*(1+.25*exp(-fmod(b,1.)*4)); }
   // liquid beads burst, orbit, merge into a sphere -> ring -> cube -> key
   double m1=spring((b-17)*SPB,2.,.42), m2=spring((b-18)*SPB,2.,.42), out=1-smooth(16.75,17.05,b); (void)out;
   S.w0=max(0.,1-m1); S.w1=m1*(1-m2); S.w2=m2; if(b>17.95&&S.w0<.02)S.w0=0; if(b>18.95)S.w1=0,S.w2=1; double sum=S.w0+S.w1+S.w2; S.w0/=sum;S.w1/=sum;S.w2/=sum;
