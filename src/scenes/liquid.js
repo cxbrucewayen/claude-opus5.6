@@ -15,7 +15,7 @@ out vec4 o;
 uniform vec3 uCamPos;uniform mat3 uCam;uniform float uTan;
 uniform sampler2D uDial,uNum;uniform vec2 uPlate;uniform float uDialA;
 uniform float uCrown,uRb,uH,uFlare,uTop,uRip,uRipA,uDepth,uLit,uPush,uSink,uReach;
-uniform vec4 uF[${N}];uniform vec2 uG[${N}];uniform vec4 uD[${N}];uniform vec4 uE[${M}];
+uniform vec4 uF[${N}],uP[${N}],uQ[${N}],uD[${N}],uE[${M}];uniform float uRad;   // fingers: root+length, axis+bead; drops: centre+radius — all in world space, no trig per step
 uniform vec4 uBead;uniform float uNeck;uniform vec4 uJet;uniform float uJetOn;
 uniform vec4 uBoard;uniform vec2 uBoardS;uniform float uHeat;uniform vec3 uSky;
 const float N=${N}.,M=${M}.;
@@ -38,12 +38,10 @@ float map(vec3 p){
     int i0=int(mod(k0,N)),i1=int(mod(k0+sg,N));float d1=da-sg*cell;
     // detached drops — two nearest cells, so no sphere is ever cut by a seam
     vec4 G=uD[i0],g=uD[i1];
-    d=min(d,length(vec3(r*cos(da-G.z)-G.x,p.y-G.y,r*sin(da-G.z)))-G.w);
-    d=min(d,length(vec3(r*cos(d1-g.z)-g.x,p.y-g.y,r*sin(d1-g.z)))-g.w);
-    float ce=TAU/M,ke=floor(a/ce+.5),de=a-ke*ce,se=de<0.?-1.:1.;
+    d=min(d,min(length(p-G.xyz)-G.w,length(p-g.xyz)-g.w));
+    float ce=TAU/M,ke=floor(a/ce+.5),se=a<ke*ce?-1.:1.;
     G=uE[int(mod(ke,M))];g=uE[int(mod(ke+se,M))];
-    d=min(d,length(vec3(r*cos(de-G.z)-G.x,p.y-G.y,r*sin(de-G.z)))-G.w);de-=se*ce;
-    d=min(d,length(vec3(r*cos(de-g.z)-g.x,p.y-g.y,r*sin(de-g.z)))-g.w);
+    d=min(d,min(length(p-G.xyz)-G.w,length(p-g.xyz)-g.w));
     // crown sheet
     float py=p.y+uSink;
     float yc=clamp(py,-.2,uH),fc=max(yc,0.)/max(uH,.02);
@@ -61,14 +59,12 @@ float map(vec3 p){
     float fr=Hr/max(uH,.02),rr=Rb+uFlare*fr*fr-.07*uH*sin(PI*min(fr,1.));
     dw=smin(dw,length(vec2(r-rr,py-Hr))-(.034+.018*sc)*uCrown,.06);
     // fingers: tapered jets that neck down before their bead
-    vec2 B=uG[i0];
+    vec4 P=uP[i0],Q=uQ[i0];vec3 ps=vec3(p.x,py,p.z);
     for(int k=0;k<2;k++){
-      if(k==1){if(abs(d1)>cell*.86)break;F=f1;j0=j1;B=uG[i1];}
-      vec3 q=vec3(r*cos(j0)-B.x,py-B.y+.02,r*sin(j0));
-      vec3 D=normalize(vec3(.30+uFlare*.55,1.,F.z));
-      float L=F.y+.001,s=clamp(dot(q,D)/L,0.,1.);
-      float fg=length(q-D*L*s)-mix(.050,.016,smoothstep(0.,.75,s))*uCrown;
-      fg=smin(fg,length(q-D*L)-F.w,.05);
+      if(k==1){if(abs(d1)>cell*.86)break;P=uP[i1];Q=uQ[i1];}
+      vec3 q=ps-P.xyz;float s=clamp(dot(q,Q.xyz)/P.w,0.,1.);
+      float fg=length(q-Q.xyz*P.w*s)-mix(.050,.016,smoothstep(0.,.75,s))*uCrown;
+      fg=smin(fg,length(q-Q.xyz*P.w)-Q.w,.05);
       dw=smin(dw,fg,.07);
     }
     d=smin(d,dw,.16*uCrown+.01);
@@ -102,6 +98,7 @@ float trace(vec3 ro,vec3 rd,int steps){
   return tp;
 }
 float shadow(vec3 p,vec3 l){
+  vec2 c=p.xz+l.xz*max(-dot(p.xz,l.xz)/dot(l.xz,l.xz),0.);if(length(c)>uRad)return 1.;   // never gets near the splash
   float r=1.,t=.03;
   for(int i=0;i<22;i++){float d=map(p+l*t);r=min(r,9.*d/t);t+=clamp(d,.03,.5);if(r<.01||p.y+l.y*t>uTop)break;}
   return smoothstep(0.,1.,clamp(r,0.,1.));
@@ -257,7 +254,7 @@ export function drawDial(ctx, t) {
 
 export function createLiquid(G) {
   const prg = G.program(FS), dial = G.canvasTexture(2400, 1350), num = G.canvasTexture(2048, 900);
-  const F = new Float32Array(N * 4), D = new Float32Array(N * 4), E = new Float32Array(M * 4), B = new Float32Array(N * 2);
+  const F = new Float32Array(N * 4), D = new Float32Array(N * 4), E = new Float32Array(M * 4), P = new Float32Array(N * 4), Q = new Float32Array(N * 4);
   return {
     render(t, base, tgt) {
       const tau = tauOf(t), u = Math.max(0, t - IMPACT);
@@ -301,7 +298,10 @@ export function createLiquid(G) {
       for (let i = 0; i < N; i++) {
         const a = (i + F[i * 4]) * TAU / N, wob = 0.030 * Math.sin(3 * a + 1) + 0.022 * Math.sin(5 * a + 2.3) + 0.012 * Math.sin(9 * a + 0.7), HH = Math.max(H, 0.001);
         const Hr = HH * (1 + 2.2 * wob) + HH * 0.15 * Math.min(1, 0.6 + F[i * 4 + 1]), f = Hr / Math.max(HH, 0.02);
-        B[i * 2] = Rb * (1 + wob) + flare * f * f - 0.07 * HH * Math.sin(Math.PI * Math.min(f, 1)); B[i * 2 + 1] = Hr;
+        const rr = Rb * (1 + wob) + flare * f * f - 0.07 * HH * Math.sin(Math.PI * Math.min(f, 1)), ca = Math.cos(a), sa = Math.sin(a);
+        const dx = 0.30 + flare * 0.55, dz = F[i * 4 + 2], n = Math.hypot(dx, 1, dz);
+        P.set([rr * ca, Hr - 0.02, rr * sa, F[i * 4 + 1] + 0.001], i * 4);
+        Q.set([(dx * ca - dz * sa) / n, 1 / n, (dx * sa + dz * ca) / n, F[i * 4 + 3]], i * 4);
       }
       for (let i = 0; i < M; i++) {
         const a = hash(i + 201), b = hash(i + 241), c = hash(i + 291), s = tau - 0.07 - 0.08 * a;
@@ -309,6 +309,10 @@ export function createLiquid(G) {
           const y = 0.35 + (4.6 + 2.6 * b) * s - 6.4 * s * s, x = 0.75 + (1.5 + 1.5 * c) * s;
           E.set([x, y, (a - 0.5) * 0.2, y > -0.1 ? (0.016 + 0.030 * a * b + 0.012) * smooth(s / 0.05) : 0], i * 4);
         } else E.set([0, 0, 0, 0], i * 4);
+      }
+      let rad = Math.max(0.5, crown > 0 ? Rb + flare + 1.0 : 0.5); // radial reach of everything above the pool
+      for (const [A, n] of [[D, N], [E, M]]) for (let i = 0; i < n; i++) { // polar → world
+        const [x, y, z, w] = A.subarray(i * 4, i * 4 + 4), a = i * TAU / n + z; A.set([x * Math.cos(a), y, x * Math.sin(a), w], i * 4); if (w > 0) rad = Math.max(rad, x + 0.3);
       }
       // the drop: pulled up out of the hub, released, falls on the beat
       let bead = [0, -1, 0, 0], neck = 0;
@@ -340,7 +344,7 @@ export function createLiquid(G) {
         ...base, uCamPos: cam.pos, uCam: cam.basis, uTan: Math.tan(0.2443), uDial: dial, uNum: num, uPlate: PLATE, uDialA: dialA,
         uCrown: crown, uRb: Rb, uH: Math.max(H, 0.001), uFlare: flare, uTop: top, uRip: u > 0 ? 0.2 + tau * 3.0 : 0.02,
         uRipA: u > 0 ? smooth(tau / 0.1) * (1 - 0.6 * prog(tau, 1, 1.4)) : 0, uSink: sink, uReach: 0.30 * smooth((tau - 0.1) / 0.5) * 1.6, uDepth: 0.2 * crown * (1 - smooth(prog(tau, 0.7, 1))), uLit: lit, uPush: u > 0 ? Rb * smooth(u / 0.05) : 0,
-        uF: F, uG: B, uD: D, uE: E, uBead: bead, uNeck: neck, uJet: [tip, 0.062 * (1 - 0.4 * j), 0.34 * jetOn, t * 30], uJetOn: jetOn * (t < 4.6 ? 1 : 0),
+        uF: F, uP: P, uQ: Q, uRad: rad + 0.3, uD: D, uE: E, uBead: bead, uNeck: neck, uJet: [tip, 0.062 * (1 - 0.4 * j), 0.34 * jetOn, t * 30], uJetOn: jetOn * (t < 4.6 ? 1 : 0),
         uBoard: [bz[0], bz[1], showNum ? 3.4 : -1e3, 0], uBoardS: [boardW, boardW * num.h / num.w], uHeat: heat, uSky: base.uSky ?? [1, 0.2, 0.05],
       }, tgt);
       return { cam, bead };
