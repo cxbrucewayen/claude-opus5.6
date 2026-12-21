@@ -25,7 +25,7 @@ static void sceneA(Slice&s,double b){ SceneU&S=s.S; S.mode=0;
   rig(S,V3(-.66,.70,.42),1.02,V3(1,.95,.88),.085,V3(.36,.36,.44),V3(.46,.40,.43),V3(.28,.20,.24));
   // split
   double x= b<1? KX*bez((b-.16)/.84,.72,0,.22,1) : KX+.20*exp(-(b-1)*6.5)*sin((b-1)*15); if(b<.16)x=0;
-  S.cvX=KX+1.2;S.cvLen=max(x,.0001)+ (b>3.9?.55*smooth(3.9,4.3,b):0); s.cv.resize(1024); double ymax=-9; for(int i=0;i<1024;i++){double X=(i/1023.*2-1)*S.cvX;s.cv[i]=line(X*(x>.1?KX/x:1),b);ymax=max(ymax,(double)s.cv[i]);} S.cvY1=ymax;
+  S.cvX=KX+1.2;S.cvLen=max(x,.0001)+(b>1?.03*(1-smooth(3.2,3.6,b)):0)+(b>3.9?.55*smooth(3.9,4.3,b):0); s.cv.resize(1024); double ymax=-9; for(int i=0;i<1024;i++){double X=(i/1023.*2-1)*S.cvX;s.cv[i]=line(X*(x>.1?KX/x:1),b);ymax=max(ymax,(double)s.cv[i]);} S.cvY1=ymax;
   if(x<.05)S.cvW=0;
   double sp=b<1? (bez((b-.16+.02)/.84,.72,0,.22,1)-bez((b-.16-.02)/.84,.72,0,.22,1))/.04 : 0, st=1+.42*sat(sp*.42), ant=smooth(0,.15,b)*(1-smooth(.15,.24,b));
   double land=b>1?exp(-(b-1)*7)*cos((b-1)*17)*.3:0, sx=st*(1-.3*ant)*(1-land), sy=(1/sqrt(st))*(1+.28*ant)*(1+land), sc=mix(1.25,1,smooth(.1,.9,b));
