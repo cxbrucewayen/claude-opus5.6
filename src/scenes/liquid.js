@@ -99,8 +99,10 @@ float trace(vec3 ro,vec3 rd,int steps){
 }
 float shadow(vec3 p,vec3 l){
   vec2 c=p.xz+l.xz*max(-dot(p.xz,l.xz)/dot(l.xz,l.xz),0.);if(length(c)>uRad)return 1.;   // never gets near the splash
-  float r=1.,t=.03;
-  for(int i=0;i<22;i++){float d=map(p+l*t);r=min(r,9.*d/t);t+=clamp(d,.03,.5);if(r<.01||p.y+l.y*t>uTop)break;}
+  // the penumbra is estimated between steps, and the steps are dithered per sub-frame, so it never bands
+  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uJit*vec2(37.,91.),vec2(.06711056,.00583715))));
+  float r=1.,t=.02+.03*j,ph=1e9;
+  for(int i=0;i<30;i++){float d=map(p+l*t),y=d*d/(2.*ph);r=min(r,9.*(y<d?sqrt(d*d-y*y):d)/max(t-y,.01));ph=max(d,1e-4);t+=clamp(d*(.6+.4*j),.03,.4);if(r<.01||p.y+l.y*t>uTop)break;}
   return smoothstep(0.,1.,clamp(r,0.,1.));
 }
 float occ(vec3 p,vec3 n){float s=0.,w=1.;for(int i=1;i<=4;i++){float h=.05*float(i*i)*.6;s+=(h-map(p+n*h))*w;w*=.62;}return clamp(1.-1.9*s,0.,1.);}
@@ -141,6 +143,7 @@ vec3 dialAt(vec2 q,out float ink){
 vec3 L;
 vec3 shade(vec3 p,vec3 n,vec3 rd,bool primary){
   float ink=0.;if(p.y<.5&&uDialA>.001&&uBead.w*step(length(p.xz-uBead.xz),uBead.w*1.0)*step(.03,p.y)<.001)dialAt(p.xz,ink);
+  ink*=smoothstep(.46,.06,p.y);                      // print stretches thin as the wall climbs
   float nl=dot(n,L);
   float sh=primary?shadow(p+n*.012,L):1.;
   float ao=primary?occ(p,n):.85;
@@ -180,7 +183,7 @@ void main(){
       else {rc=env(rf,mix(1.,0.,smoothstep(.975,.9992,n.y)));rc=mix(rc,b2.rgb,b2.a);rc*=mix(vec3(1.),vec3(1.,.66,.40),smoothstep(.93,.995,n.y));}
       col=mix(col,col*(1.-fr)+min(rc*fr,vec3(1.1)),uLit);
       float fog=smoothstep(5.,20.,t-length(uCamPos)*.6)*uLit;
-      col=mix(col,back(0.),fog);
+      col=mix(col,bg,fog);
       if(uHeat>0.&&length(p-uBead.xyz)<uBead.w*1.05)col=mix(col,vec3(1.3,.62,.22),uHeat);
       else col=mix(col,uSky,uHeat);
     }
