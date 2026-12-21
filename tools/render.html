@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><title>render</title>
+<style>@font-face{font-family:"Host Grotesk";src:url(/assets/host-grotesk.woff2);font-weight:300 800}body{margin:0;background:#000}</style>
+<canvas id=c></canvas>
+<script type=module>
+import { createFilm } from '/src/film.js';
+const q = new URLSearchParams(location.search);
+try {
+  const film = await createFilm(document.getElementById('c'), { width: +q.get('w') || 1920, height: +q.get('h') || 1080 });
+  window.shoot = async (t, spp, shutter) => {
+    const t0 = performance.now(); film.render(t, { spp, shutter });
+    const blob = await new Promise((r) => film.canvas.toBlob(r, 'image/png'));
+    const buf = new Uint8Array(await blob.arrayBuffer()); let s = '';
+    for (let i = 0; i < buf.length; i += 32768) s += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
+    return { ms: performance.now() - t0, b64: btoa(s) };
+  };
+  document.title = 'ready';
+} catch (e) { console.error(e.message); document.title = 'failed'; }
+</script>
