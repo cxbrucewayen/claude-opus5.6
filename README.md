@@ -4,9 +4,9 @@
 
 概念：动画从两个关键帧开始，动态设计师做的是它们之间的一切。
 
-[![《关键帧之间》第 4 小节：「重」落地的瞬间](film/poster.jpg)](film/preview-720p60.mp4)
+![《关键帧之间》全片动图预览，无声](film/preview.webp)
 
-点击画面观看 720p 预览，或下载 [1080p](film/between-1080p60.mp4?raw=true)、[1440p 母版](film/between-1440p60.mp4?raw=true)。请打开声音。第 6 小节有快速变化的高对比图案，对闪光敏感的观众请留意。
+上面是无声预览。有声成片请下载：[1080p](film/between-1080p60.mp4?raw=true)（28 MB）、[1440p 母版](film/between-1440p60.mp4?raw=true)（56 MB）、[720p 小体积版](film/preview-720p60.mp4?raw=true)（9 MB）。第 6 小节有快速变化的高对比图案，对闪光敏感的观众请留意。
 
 | 小节 | 时间 | 内容 |
 |---|---|---|
@@ -22,7 +22,7 @@
 ## 文件
 
 - `film/between-1440p60.mp4`：母版；`film/between-1080p60.mp4`：网页版
-- `film/preview-720p60.mp4`：能在 GitHub 网页上直接播放的预览版（10 MB 以内）
+- `film/preview-720p60.mp4`：小体积版；`film/preview.webp`：本页顶部的无声动图
 - `film/index.html`：播放页，进度条即影片条形码
 - `src/film.cpp`：全部编排，时间以拍为单位
 - `src/film.ispc`：路径追踪器和二维图案着色器
