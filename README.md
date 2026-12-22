@@ -32,4 +32,4 @@
 OIDN_LIB=/path/to/libOpenImageDenoise.so.2 ./render.sh frames film/between
 ```
 
-字体：Noto Sans SC、Instrument Sans（均为 SIL OFL 授权）。
+字体：Noto Sans SC、Instrument Sans，均为 SIL OFL 1.1 授权，许可证全文见 `assets/*-OFL.txt`。
