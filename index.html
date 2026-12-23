@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seconds in now</title>
+<meta name="claude:search" content="A fifteen-second animated film about time, with a player. One number, counted in seconds, stretches from a clock tick to a splash, a day, a year and a turn of the galaxy, then rewinds to zero. Play it with sound, jump between scenes, or run the same animation code live in the browser. Orange and cream motion design showreel, in the spirit of Powers of Ten.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Host Grotesk";src:url(assets/host-grotesk.woff2) format("woff2");font-weight:300 800;font-display:swap}
+:root{color-scheme:light;--field:#ff4119;--bone:#fff2e0;--ink:#2a0a10}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--field);color:var(--ink);font:500 17px/1.5 "Host Grotesk",system-ui,sans-serif;overflow-x:clip}
+#film{position:relative;width:min(100%,calc(86svh*16/9));margin-inline:auto;aspect-ratio:16/9;background:var(--field);cursor:pointer;overflow:hidden}
+#film:fullscreen{width:100%;height:100%;display:grid;place-items:center;background:#000}
+video,#live{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#live{visibility:hidden}.live #live{visibility:visible}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(16px,4vw)}
+#scale{display:block;width:100%;height:56px;touch-action:none;cursor:ew-resize;color:var(--bone)}
+#scale:focus-visible,button:focus-visible,.row:focus-visible{outline:3px solid var(--bone);outline-offset:3px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:6px 0}
+button{font:600 16px/1 "Host Grotesk",system-ui,sans-serif;color:var(--ink);background:none;border:2px solid var(--ink);min-height:44px;padding:0 18px;border-radius:22px;cursor:pointer}
+button:hover{background:var(--ink);color:var(--bone)}
+button.main,button[aria-pressed=true]{background:var(--ink);color:var(--bone)}
+#note{margin-inline-start:auto;font-size:15px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:clamp(40px,7vw,88px) 0 .4em;text-wrap:balance}
+p{max-width:62ch;margin:0 0 1em}
+#rows{margin:clamp(24px,4vw,48px) 0 0;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 15ch;gap:clamp(12px,3vw,40px);align-items:center;width:100%;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:14px 0;text-align:start;min-height:0;font-weight:600;font-size:clamp(16px,1.8vw,22px);line-height:1.2;color:var(--ink)}
+.row:hover{background:none;color:var(--bone)}
+.row canvas{width:100%;height:clamp(44px,8vw,104px);display:block}
+.how{padding-block:clamp(32px,5vw,64px) clamp(48px,8vw,96px)}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr);gap:6px}#note{margin:4px 0 0;width:100%}}
+</style>
+</head>
+<body>
+<div id="film"><video id="v" src="out/seconds-in.mp4" muted loop playsinline preload="auto" aria-label="Seconds in now, a fifteen-second film about time"></video><canvas id="live"></canvas></div>
+<main class="wrap">
+  <canvas id="scale" tabindex="0" role="slider" aria-label="Position in the film" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"></canvas>
+  <div class="bar">
+    <button id="sound" class="main">Play with sound</button>
+    <button id="pp">Pause</button>
+    <button id="full">Full screen</button>
+    <button id="gpu" aria-pressed="false">Run it live</button>
+    <span id="note" role="status">Rendered film, 60 frames a second</span>
+  </div>
+  <h1>One number, always in seconds, always filling the frame</h1>
+  <p>The numerals are drawn by code, so any number can stretch to any width. The 1 is a clock hand. The 0 is a dial. Choose a number to jump to its scene.</p>
+  <div id="rows"></div>
+  <section class="how">
+    <p>Everything here is written in JavaScript and WebGL shaders: the numerals, the ray-marched splash, the city, the paper seasons, the galaxy of 210,000 stars and the score, which is synthesised sample by sample. No footage, samples, 3D models or animation libraries. The rewind near the end plays the film’s own soundtrack backwards.</p>
+    <p>“Run it live” swaps the video for the same code running on your graphics card, in step with the sound.</p>
+  </section>
+</main>
+<script type="module">
+import { drawNumber, slotsOf } from './src/type.js';
+const $ = (i) => document.getElementById(i), v = $('v'), box = $('film'), D = 15;
+const SCENES = [[0, '1', 'second', 150], [2.1, '0.01', 'seconds in a splash', 150], [4.6, '86400', 'seconds in a day', 96], [7, '31 556 952', 'seconds in a year', 58], [9.6, '7 258 098 960 000 000', 'seconds in a turn of the galaxy', 30], [13, '0', 'seconds in now', 150]];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ── numbers ──
+$('rows').innerHTML = SCENES.map(([t, n, l]) => `<button class="row" data-t="${t}" aria-label="${n} ${l}"><canvas></canvas><span>${l}</span></button>`).join('');
+const drawRows = () => document.querySelectorAll('.row canvas').forEach((c, i) => {
+  const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (!w) return; c.width = w * r; c.height = h * r;
+  const x = c.getContext('2d'), n = SCENES[i][1], digits = n.replace(/\D/g, '').length; x.scale(r, r); x.fillStyle = x.strokeStyle = '#fff2e0';
+  const s = Math.min(h * 0.24, w / digits * 0.27); if (n === '1') { x.fillRect(0, h * 0.02, w, h * 0.96); return; }
+  drawNumber(x, slotsOf(n), w / 2, h / 2, w, h * 0.96, { s, gap: Math.max(3, s * 0.42), space: s * 0.6 });
+});
+const ro = new ResizeObserver(drawRows); ro.observe($('rows'));
+
+// ── the dial, unrolled ──
+const sc = $('scale');
+function scale() {
+  const r = devicePixelRatio || 1, w = sc.clientWidth, h = sc.clientHeight; if (sc.width !== Math.round(w * r)) { sc.width = Math.round(w * r); sc.height = Math.round(h * r); }
+  const x = sc.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); x.fillStyle = '#fff2e0'; const t = v.currentTime, L = w - 6;
+  for (let i = 0; i <= 60; i++) { const M = i % 4 === 0, near = Math.exp(-(((t * 4 - i) / 1.6) ** 2)); x.fillRect(3 + L * i / 60 - (M ? 1.5 : 0.75), 0, M ? 3 : 1.5, (M ? 22 : 11) + near * 16); }
+  x.fillStyle = '#2a0a10'; x.fillRect(3 + L * t / D - 2, 0, 4, h - 4); sc.setAttribute('aria-valuenow', t.toFixed(1));
+}
+const seek = (t) => { v.currentTime = Math.min(D - 0.02, Math.max(0, t)); };
+const at = (e) => { const b = sc.getBoundingClientRect(); seek((e.clientX - b.left - 3) / (b.width - 6) * D); };
+sc.onpointerdown = (e) => { sc.setPointerCapture(e.pointerId); at(e); }; sc.onpointermove = (e) => { if (e.buttons) at(e); };
+const play = () => v.play().catch(() => {}), toggle = () => (v.paused ? play() : v.pause());
+addEventListener('keydown', (e) => { if (e.target.tagName === 'BUTTON') return; if (e.key === ' ') { e.preventDefault(); toggle(); } if (e.key === 'ArrowLeft') seek(v.currentTime - 0.5); if (e.key === 'ArrowRight') seek(v.currentTime + 0.5); });
+document.querySelectorAll('.row').forEach((b) => { b.onclick = () => { seek(+b.dataset.t); play(); box.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); }; });
+const label = () => { $('pp').textContent = v.paused ? 'Play' : 'Pause'; $('sound').textContent = v.muted ? 'Play with sound' : 'Mute'; };
+v.onplay = v.onpause = v.onvolumechange = label;
+box.onclick = toggle; $('pp').onclick = toggle;
+$('sound').onclick = () => { if (v.muted) { v.muted = false; v.currentTime = 0; play(); } else v.muted = true; };
+$('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen?.()?.catch(() => {}));
+
+// ── live ──
+let film = null, live = false, spp = 1, ema = 16;
+$('gpu').onclick = async () => {
+  live = !live; $('gpu').setAttribute('aria-pressed', live);
+  if (live && !film) {
+    $('note').textContent = 'Building shaders…'; await new Promise((r) => setTimeout(r, 60));
+    try { const m = await import('./src/film.js'); film = await m.createFilm($('live'), { width: 1280, height: 720, live: true }); film.warm(); }
+    catch (e) { live = false; $('gpu').setAttribute('aria-pressed', false); $('note').textContent = 'This browser can’t run it live. The film still plays.'; return; }
+  }
+  box.classList.toggle('live', live); $('note').textContent = live ? 'Live on your graphics card' : 'Rendered film, 60 frames a second';
+};
+let last = 0, lt = -1;
+(function loop(now) {
+  scale();
+  if (live && film && v.currentTime !== lt) {
+    lt = v.currentTime; film.render(lt, { spp, shutter: 0.8 }); film.gl.finish();
+    ema += (now - last - ema) * 0.08; if (ema < 18 && spp < 6) { spp++; ema = 22; } else if (ema > 34 && spp > 1) { spp--; ema = 26; }
+  }
+  last = now; requestAnimationFrame(loop);
+})(0);
+if (still) { v.currentTime = 2.9; label(); } else play();
+</script>
+</body>
+</html>
